@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>世界考古：生涯挑戰版 (18.0)</title>
+    <style>
+        :root {
+            --bg-color: #f0f4c3;
+            --primary: #33691e;
+            --accent: #ff6f00;
+            --text-main: #333;
+            --card-bg: #fff;
+        }
+
+        body {
+            font-family: 'Segoe UI', '微軟正黑體', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+            color: var(--text-main);
+            user-select: none;
+        }
+
+        /* --- 頂部導航 --- */
+        header {
+            width: 100%;
+            background: #2e7d32; color: white;
+            padding: 10px 0;
+            display: flex; justify-content: space-around; align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            position: sticky; top: 0; z-index: 50;
+        }
+        
+        .header-left { display: flex; align-items: center; gap: 8px; }
+        
+        .header-btn {
+            background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4);
+            padding: 5px 12px; border-radius: 15px; cursor: pointer; font-size: 0.9rem; transition: 0.2s;
+        }
+        .header-btn:hover { background: rgba(255,255,255,0.4); }
+        .btn-reset { background: rgba(255, 82, 82, 0.3); border-color: rgba(255, 82, 82, 0.6); }
+        .btn-reset:hover { background: rgba(255, 82, 82, 0.6); }
+
+        .currency-display {
+            display: flex; gap: 15px; font-size: 1.1rem; font-weight: bold;
+            background: rgba(0,0,0,0.2); padding: 5px 15px; border-radius: 20px;
+        }
+
+        /* --- 視圖切換 --- */
+        .view-section {
+            width: 100%; max-width: 900px;
+            display: none; flex-direction: column; align-items: center;
+            padding: 20px; box-sizing: border-box;
+            animation: fadeIn 0.4s ease-out;
+            padding-bottom: 80px;
+        }
+        .view-section.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 難度選擇 */
+        .diff-container { display: flex; flex-direction: column; gap: 15px; width: 100%; max-width: 500px; }
+        .diff-card {
+            background: white; padding: 20px; border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer;
+            border-left: 8px solid #ccc; transition: transform 0.2s;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .diff-card:hover { transform: scale(1.02); }
+        .diff-easy { border-color: #8bc34a; }
+        .diff-normal { border-color: #039be5; }
+        .diff-hard { border-color: #d32f2f; background: #ffebee; }
+        .diff-info h3 { margin: 0 0 5px 0; font-size: 1.3rem; }
+        .diff-info p { margin: 0; color: #666; font-size: 0.9rem; }
+        .diff-icon { font-size: 2.5rem; }
+
+        /* 地圖網格 */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px; width: 100%;
+        }
+
+        .region-card {
+            background: white; border-radius: 12px;
+            padding: 20px; position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer; transition: 0.2s;
+            border: 2px solid transparent;
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+        }
+        .region-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.15); }
+        .region-card.locked { background: #e0e0e0; cursor: not-allowed; filter: grayscale(1); opacity: 0.8; }
+        .region-card.completed { border-color: #ffd700; background: #fffde7; }
+
+        /* 遊戲區 UI */
+        .game-ui-header { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+
+        .status-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: white; padding: 10px 20px; border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-weight: bold;
+            border-left: 5px solid var(--primary);
+        }
+
+        .shop-bar { display: flex; justify-content: center; gap: 10px; }
+
+        .shop-btn {
+            border: none; padding: 8px 15px; border-radius: 20px;
+            font-size: 0.9rem; font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; gap: 5px;
+            transition: 0.1s; box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+        }
+        .shop-btn:active { transform: translateY(2px); box-shadow: none; }
+        .btn-buy-stamina { background: #ffca28; color: #3e2723; }
+        .btn-buy-radar { background: #4fc3f7; color: #01579b; }
+
+        .game-board {
+            display: grid; grid-template-columns: repeat(6, 1fr);
+            gap: 6px; padding: 10px; border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.4);
+            background: #5d4037; margin-bottom: 10px;
+        }
+
+        .tile {
+            width: 55px; height: 55px; border-radius: 6px;
+            cursor: pointer; position: relative;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.8rem; border-bottom: 4px solid rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .tile:active { transform: translateY(3px); border-bottom-width: 1px; }
+        .tile.marker::after {
+            content: ''; position: absolute; top: 4px; right: 4px;
+            width: 8px; height: 8px; border-radius: 50%;
+            background: rgba(0,0,0,0.3); box-shadow: 0 0 2px rgba(255,255,255,0.5);
+        }
+        .found-item {
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.4);
+            border: none; background: transparent !important;
+            cursor: default; animation: popIn 0.3s;
+        }
+
+        /* 背包 */
+        .inventory-area {
+            width: 100%; background: white; padding: 10px; border-radius: 12px;
+            text-align: center; margin-bottom: 10px; min-height: 80px;
+        }
+        .inventory { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .inv-item {
+            width: 45px; height: 45px;
+            border: 2px solid #b0bec5; border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.5rem; cursor: pointer;
+            background: #fff; position: relative; transition: 0.2s;
+        }
+        .inv-item:hover { transform: scale(1.1); background: #f5f5f5; }
+        .inv-item.secret-map { border-color: #9c27b0; box-shadow: 0 0 8px #e1bee7; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% {box-shadow: 0 0 5px #e1bee7;} 50% {box-shadow: 0 0 15px #ab47bc;} 100% {box-shadow: 0 0 5px #e1bee7;} }
+
+        /* 導師系統 */
+        .mentor-wrapper {
+            position: fixed; bottom: 20px; right: 20px;
+            display: flex; flex-direction: column; align-items: flex-end;
+            z-index: 100; pointer-events: none;
+        }
+        .mentor-avatar {
+            width: 70px; height: 70px; background: #fff; border-radius: 50%;
+            border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex; justify-content: center; align-items: center; font-size: 3rem;
+            cursor: pointer; pointer-events: auto; transition: transform 0.2s;
+        }
+        .mentor-avatar:hover { transform: scale(1.1); }
+        .mentor-bubble {
+            background: white; padding: 15px; border-radius: 20px; border-bottom-right-radius: 2px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15); margin-bottom: 12px; margin-right: 10px;
+            max-width: 250px; font-size: 0.95rem; line-height: 1.5; color: #37474f;
+            border: 2px solid var(--primary); pointer-events: auto;
+            opacity: 0; transform: translateY(10px) scale(0.9); transition: all 0.3s;
+        }
+        .mentor-bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+        .mentor-name-tag { font-size: 0.75rem; font-weight: bold; color: var(--primary); margin-bottom: 3px; display: block; }
+        
+        /* Modal */
+        .modal {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85); z-index: 200;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-card {
+            background: white; width: 100%; max-width: 500px; border-radius: 16px; padding: 25px;
+            text-align: center; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border-top: 6px solid var(--accent); max-height: 85vh; display: flex; flex-direction: column;
+        }
+        .modal-body { overflow-y: auto; padding-right: 10px; margin-top: 10px; text-align: left; }
+        .close-btn { position: absolute; top: 10px; right: 15px; font-size: 1.5rem; cursor: pointer; color: #999; }
+        
+        .artifact-intro { font-weight: bold; color: var(--accent); margin-bottom: 8px; font-size: 1.1rem; border-bottom: 2px solid #eee; padding-bottom: 5px;}
+        .artifact-detail { text-align: justify; font-size: 0.95rem; line-height: 1.6; color: #333; margin-bottom: 15px; }
+        .artifact-funfact { background: #e1f5fe; border-left: 4px solid #039be5; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 0.9rem; color: #0277bd; }
+        .artifact-source { font-size: 0.8rem; color: #90a4ae; font-style: italic; text-align: right; border-top: 1px dashed #ccc; padding-top: 8px; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,0.2); background: #558b2f;}
+        .btn:active { transform: translateY(3px); box-shadow: none; }
+        .btn-blue { background: #039be5; }
+        .btn-gray { background: #78909c; }
+        .btn-gold { background: #fbc02d; color: #333; }
+        .btn-danger { background: #d32f2f; }
+        
+        .briefing-title { font-size: 1.5rem; color: #2e7d32; margin-bottom: 5px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .briefing-text { text-align: left; line-height: 1.6; color: #555; margin-bottom: 15px; }
+        .briefing-mission { background: #e8f5e9; padding: 10px; border-radius: 8px; color: #1b5e20; font-weight: bold; margin-bottom: 15px;}
+
+        .quiz-options { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 15px; }
+        .quiz-btn { background: #fff; border: 2px solid var(--primary); color: var(--primary); padding: 10px; border-radius: 8px; cursor: pointer; font-size: 1rem; transition: 0.2s;}
+        .quiz-btn:hover { background: #e8f5e9; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div style="font-size:1.2rem; font-weight:bold; margin-right:10px;">🌍 世界考古</div>
+            <button class="header-btn" onclick="openHelp()">📖 說明</button>
+            <button class="header-btn btn-reset" onclick="resetGame()">🔄 重置</button>
+        </div>
+        <div class="currency-display" title="你的資金與資源">
+            <div style="color:#ffb300">💰 <span id="gold-display">50</span></div>
+            <div style="color:#29b6f6">💎 <span id="gem-display">2</span></div>
+        </div>
+    </header>
+
+    <!-- 1. 開局難度選擇 -->
+    <section id="view-start" class="view-section active">
+        <h2 style="color:#33691e; margin:20px 0; font-size:1.8rem;">請選擇你的身份</h2>
+        <div class="diff-container">
+            <div class="diff-card diff-easy" onclick="selectDifficulty('easy')">
+                <div class="diff-icon">🌱</div>
+                <div class="diff-info">
+                    <h3>見習生 (Easy)</h3>
+                    <p>40 體力 / 3 雷達 / 80% 地表標記</p>
+                </div>
+            </div>
+            <div class="diff-card diff-normal" onclick="selectDifficulty('normal')">
+                <div class="diff-icon">🤠</div>
+                <div class="diff-info">
+                    <h3>探險家 (Normal)</h3>
+                    <p>30 體力 / 2 雷達 / 40% 地表標記</p>
+                </div>
+            </div>
+            <div class="diff-card diff-hard" onclick="selectDifficulty('hard')">
+                <div class="diff-icon">💀</div>
+                <div class="diff-info">
+                    <h3>考古大師 (Hard)</h3>
+                    <p>25 體力 / 1 雷達 / <b>無地表標記</b></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 地圖介面 -->
+    <section id="view-map" class="view-section">
+        <h2 style="color:#33691e; margin:10px 0;">🗺️ 考古考察地圖</h2>
+        <div class="map-grid" id="map-container"></div>
+    </section>
+
+    <!-- 3. 遊戲介面 -->
+    <section id="view-game" class="view-section">
+        <div class="game-ui-header">
+            <div class="status-bar">
+                <span id="game-title">地區</span>
+                <span>
+                    ⚡ <span id="moves-val" style="color:#d32f2f">30</span> 
+                    | 📡 <span id="radar-val" style="color:#0277bd">3</span>
+                </span>
+            </div>
+            
+            <div class="shop-bar">
+                <button class="shop-btn btn-buy-stamina" onclick="buyStamina()">+5⚡ (💰20)</button>
+                <button class="shop-btn btn-buy-radar" onclick="buyRadar()">+1📡 (💎1)</button>
+            </div>
+        </div>
+
+        <div class="game-board" id="game-board"></div>
+
+        <div class="inventory-area">
+            <div style="font-size:0.8rem; color:#888; margin-bottom:5px;">🎒 現場出土文物 (點擊查看詳情)</div>
+            <div class="inventory" id="inventory"></div>
+        </div>
+
+        <div id="controls-normal" style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn btn-blue" onclick="useRadar()">📡 使用雷達</button>
+            <button class="btn btn-gray" onclick="confirmExit()">🗺️ 放棄任務</button>
+        </div>
+
+        <div id="controls-secret" style="display:none; gap:10px; justify-content:center;">
+            <button class="btn btn-gold" onclick="returnToMainSite()">🔙 返回考古現場</button>
+        </div>
+    </section>
+
+    <!-- 導師系統 -->
+    <div class="mentor-wrapper">
+        <div class="mentor-bubble" id="mentor-bubble">
+            <span class="mentor-name-tag">瓊斯博士：</span>
+            <span id="mentor-text">歡迎！請先選擇一個適合你的難度。</span>
+        </div>
+        <div class="mentor-avatar" onclick="porkMentor()">👴</div>
+    </div>
+
+    <!-- 任務簡報 Modal -->
+    <div class="modal" id="briefing-modal">
+        <div class="modal-card">
+            <div class="briefing-title">📁 任務檔案</div>
+            <div class="briefing-text" id="briefing-text"></div>
+            <div class="briefing-mission">🎯 目標：發掘 3 件代表性文物</div>
+            <button class="btn" onclick="startActualGame()">✅ 接受任務</button>
+        </div>
+    </div>
+
+    <!-- 物品詳情 Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-card">
+            <span class="close-btn" onclick="closeModal()">×</span>
+            <div id="modal-icon" style="font-size: 5rem; margin: 5px 0;"></div>
+            <h3 id="modal-title" style="margin:5px 0;"></h3>
+            <span id="modal-period" style="color:#ef6c00; font-weight:bold; display:block; margin-bottom:10px;"></span>
+            
+            <div class="modal-body">
+                <div id="modal-intro" class="artifact-intro"></div>
+                <div id="modal-detail" class="artifact-detail"></div>
+                <div id="modal-funfact" class="artifact-funfact"></div>
+                <div id="modal-source" class="artifact-source"></div>
+            </div>
+
+            <button class="btn" id="use-map-btn" style="margin-top:10px; background:linear-gradient(45deg, #7b1fa2, #ab47bc); display:none;" onclick="enterSecretLevel()">✨ 前往黃金密室</button>
+        </div>
+    </div>
+
+    <!-- 緊急救援 Modal (Quiz) -->
+    <div class="modal" id="rescue-modal">
+        <div class="modal-card">
+            <h2 style="color:#d32f2f; margin-top:0;">🚨 緊急經費申請</h2>
+            <p id="rescue-limit-text" style="color:#666; font-size:0.9rem;">你還有 ? 次申請機會</p>
+            <p>你的體力與金幣都耗盡了！回答問題來申請緊急補助：</p>
+            <div style="background:#f5f5f5; padding:15px; border-radius:8px; margin:10px 0; font-weight:bold; color:#333;" id="rescue-question"></div>
+            <div class="quiz-options" id="rescue-options"></div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal (No Close Button) -->
+    <div class="modal" id="game-over-modal">
+        <div class="modal-card" style="border-top-color: #d32f2f;">
+            <h2 style="color:#d32f2f; font-size:2rem; margin-bottom:10px;">⚰️ 考古生涯結束</h2>
+            <div style="font-size:4rem; margin:10px 0;">👻</div>
+            <p>你用盡了所有的經費與救援機會，考古隊被迫解散。</p>
+            <p style="color:#666; font-size:0.9rem;">(所有進度已遺失)</p>
+            <button class="btn btn-danger" style="margin-top:20px;" onclick="resetGame()">🔄 重新投胎 (重置遊戲)</button>
+        </div>
+    </div>
+
+    <!-- 說明 Modal -->
+    <div class="modal" id="help-modal">
+        <div class="modal-card">
+            <span class="close-btn" onclick="closeHelp()">×</span>
+            <h2 style="color:#37474f; margin-top:0;">🕹️ 考古指南</h2>
+            <div class="modal-body" style="text-align:left; line-height:1.6;">
+                <p><b>1. 難度：</b>大師難度無地表標記。</p>
+                <p><b>2. 挖掘：</b>消耗體力(⚡)。若耗盡且沒錢，可申請緊急補助。</p>
+                <p><b>3. 限制：</b>緊急補助最多只能申請 <b>5次</b>。用完即Game Over！</p>
+                <p><b>4. 商店：</b>金幣(💰)買體力，寶石(💎)買雷達。</p>
+                <p><b>5. 秘境：</b>稀有地圖可進入黃金密室賺錢。</p>
+            </div>
+            <button class="btn" style="margin-top:15px;" onclick="closeHelp()">明白了</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心資料 ---
+        let playerGold = 50; 
+        let playerGems = 2;   
+        let currentRegionIdx = 0;
+        let savedGameState = null;
+        let currentDiff = 'normal';
+        let rescueCount = 0; // 救援次數計數器
+        const MAX_RESCUES = 5; // 最大救援次數
+
+        const DIFFICULTY_SETTINGS = {
+            easy: { moves: 40, radar: 3, markerChance: 0.8 },
+            normal: { moves: 30, radar: 2, markerChance: 0.4 },
+            hard: { moves: 25, radar: 1, markerChance: 0 }
+        };
+
+        const SECRET_MAP = {
+            id: 'secret_map', name: "稀有藏寶圖", icon: "🗺️", 
+            desc: "一張極為罕見的藏寶圖",
+            detail: "這張泛黃的羊皮紙標記著一個被遺忘的座標。傳說那是古代盜墓者藏匿財寶的「黃金密室」。只有極少數幸運的考古學家能找到它。",
+            funFact: "這張地圖使用的墨水含有特殊的螢光成分，只有在特定光線下才會顯現路徑。",
+            source: "來源：探險家傳說",
+            period: "未知年代", depth: 2, isSecret: true
+        };
+
+        const LOOT_ITEMS = [
+            { id: 'gold_s', name: "金幣堆", icon: "💰", type: 'gold', val: 20, depth: 1, desc: "古代貨幣", detail: "一小堆古代流通的金幣。", source: "一般發現" },
+            { id: 'gold_l', name: "大寶箱", icon: "👑", type: 'gold', val: 80, depth: 1, desc: "皇室寶藏", detail: "裝滿了珠寶與黃金的箱子！", source: "稀有發現" },
+            { id: 'gem', name: "古代寶石", icon: "💎", type: 'gem', val: 1, depth: 1, desc: "能量寶石", detail: "稀有的寶石，可驅動雷達。", source: "地質發現" }
+        ];
+
+        const REGIONS = [
+            {
+                name: "埃及國王谷", icon: "🏜️", 
+                intro: "歡迎來到尼羅河西岸。這裡是古埃及新王國時期法老和貴族的主要陵墓區。",
+                theme: { bg: "#fff3e0", board: "#d7ccc8", l1: "#fff9c4", l2: "#ffcc80", l3: "#8d6e63" },
+                artifacts: [
+                    { name: "聖甲蟲護身符", icon: "🪲", depth: 1, period: "古埃及王朝", desc: "象徵重生的護身符", detail: "古埃及人觀察到聖甲蟲滾動糞球的行為，聯想到太陽在天空中的運行。", funFact: "💡 你知道嗎？真正的聖甲蟲其實就是「糞金龜」！", source: "館藏：大英博物館" },
+                    { name: "圖坦卡門面具", icon: "👺", depth: 2, period: "第18王朝", desc: "法老的黃金死亡面具", detail: "由重達 10 公斤的純金打造，面具背後刻有《死者之書》的咒語。", funFact: "💡 你知道嗎？這個面具的鬍鬚在 2014 年曾不小心被打斷。", source: "館藏：埃及博物館" },
+                    { name: "安卡 (Ankh)", icon: "☥", depth: 2, period: "古埃及", desc: "生命的鑰匙", detail: "安卡是古埃及象形文字中代表「生命」的符號。", funFact: "💡 你知道嗎？早期的銅鏡常被做成安卡的形狀。", source: "館藏：大都會藝術博物館" }
+                ]
+            },
+            {
+                name: "瑪雅雨林", icon: "🌿", 
+                intro: "我們深入中美洲的茂密叢林。瑪雅文明以其宏偉的金字塔、精密的天文學聞名。",
+                theme: { bg: "#e8f5e9", board: "#4e342e", l1: "#c8e6c9", l2: "#8d6e63", l3: "#3e2723" },
+                artifacts: [
+                    { name: "翡翠面具", icon: "🧟", depth: 2, period: "古典期", desc: "帕卡爾大帝的陪葬面具", detail: "瑪雅人認為綠色象徵生命、水和玉米。", funFact: "💡 你知道嗎？對瑪雅人來說，翡翠比黃金還珍貴。", source: "館藏：墨西哥國立人類學博物館" },
+                    { name: "水晶頭骨", icon: "💀", depth: 3, period: "爭議文物", desc: "神秘的透明頭骨", detail: "經現代科學分析，大多數著名的水晶頭骨其實是 19 世紀歐洲工匠製作的。", funFact: "💡 你知道嗎？在真正的瑪雅考古挖掘中，從未發現過這種精美的水晶頭骨。", source: "館藏：大英博物館" },
+                    { name: "玉米神像", icon: "🌽", depth: 1, period: "古典期", desc: "生命之源的象徵", detail: "在瑪雅神話中，人類是由玉米造的。", funFact: "💡 你知道嗎？瑪雅貴族會透過頭骨塑形，讓頭部看起來像玉米穗一樣長。", source: "館藏：波士頓美術館" }
+                ]
+            },
+            {
+                name: "秦始皇陵", icon: "🏰", 
+                intro: "這是中國歷史上第一位皇帝的陵墓。傳說中有水銀河流與機關弩箭。",
+                theme: { bg: "#ffebee", board: "#5d4037", l1: "#ef9a9a", l2: "#8d6e63", l3: "#4e342e" },
+                artifacts: [
+                    { name: "兵馬俑", icon: "😐", depth: 2, period: "秦朝", desc: "守護皇帝的地下軍團", detail: "每個陶俑的臉部表情、髮型都獨一無二，可能參考了真實的士兵。", funFact: "💡 你知道嗎？兵馬俑剛出土時其實是彩色的。", source: "館藏：秦始皇帝陵博物院" },
+                    { name: "青銅劍", icon: "⚔️", depth: 2, period: "秦朝", desc: "鋒利無比的古代兵器", detail: "表面有一層緻密的鉻鹽氧化層，這使得它們在地下埋藏了兩千多年後依然鋒利。", funFact: "💡 你知道嗎？傳說秦王劍鋒利到可以一次斬斷 18 層盔甲。", source: "館藏：秦始皇帝陵博物院" },
+                    { name: "曾侯乙編鐘", icon: "🔔", depth: 3, period: "戰國早期", desc: "古代大型打擊樂器", detail: "由65件青銅鐘組成。每個鐘都能敲出兩個不同的音階（雙音）。", funFact: "💡 你知道嗎？最大的編鐘重達 200 公斤。", source: "館藏：湖北省博物館" }
+                ]
+            },
+            {
+                name: "亞特蘭提斯", icon: "🧜", 
+                intro: "我們正在探索傳說中沉沒的島嶼。根據柏拉圖的描述，這是一個擁有先進科技的古老文明。",
+                theme: { bg: "#e1f5fe", board: "#006064", l1: "#b3e5fc", l2: "#4fc3f7", l3: "#0277bd" },
+                artifacts: [
+                    { name: "三叉戟", icon: "🔱", depth: 3, period: "神話時代", desc: "海神波塞頓的武器", detail: "三叉戟不僅是武器，更象徵著對海洋的絕對統治權。", funFact: "💡 你知道嗎？三叉戟也是印度教濕婆神的標誌。", source: "來源：柏拉圖《對話錄》" },
+                    { name: "奧利哈鋼", icon: "💠", depth: 2, period: "失落文明", desc: "傳說中的紅色金屬", detail: "柏拉圖描述這種金屬「閃爍著火紅色的光芒」。", funFact: "💡 你知道嗎？「Orichalcum」這個詞源自希臘語，意思是「山脈之銅」。", source: "來源：水下考古學研究" },
+                    { name: "安提基特拉機械", icon: "⚙️", depth: 1, period: "古希臘", desc: "古代的類比電腦", detail: "包含複雜的齒輪系統，用來計算天體運行。", funFact: "💡 你知道嗎？這台機器的齒輪精密度，直到 14 世紀才被超越。", source: "館藏：雅典國家考古博物館" }
+                ]
+            },
+            {
+                name: "維京冰原", icon: "❄️", 
+                intro: "北歐的冰凍荒原。維京人是出色的航海家與戰士。",
+                theme: { bg: "#eceff1", board: "#455a64", l1: "#cfd8dc", l2: "#90a4ae", l3: "#546e7a" },
+                artifacts: [
+                    { name: "維京戰斧", icon: "🪓", depth: 2, period: "維京時代", desc: "兼具工具與武器", detail: "斧頭是維京人最標誌性的裝備，造價低廉且實用。", funFact: "💡 你知道嗎？維京人其實很少戴有角的頭盔。", source: "館藏：丹麥國家博物館" },
+                    { name: "路易斯棋子", icon: "♟️", depth: 1, period: "西元12世紀", desc: "海象牙雕刻的棋子", detail: "棋子表情生動逗趣，反映了當時北歐的社會階層與服飾。", funFact: "💡 你知道嗎？這組棋子啟發了《哈利波特》中的巫師棋造型。", source: "館藏：大英博物館" },
+                    { name: "龍頭船首", icon: "🐲", depth: 2, period: "維京時代", desc: "長船的守護裝飾", detail: "維京長船的船首通常雕刻成龍或蛇的形狀。", funFact: "💡 你知道嗎？當維京人駛近友好的土地時，會把龍頭拆下來。", source: "館藏：奧斯陸維京船博物館" }
+                ]
+            },
+            {
+                name: "火星殖民地", icon: "🚀", 
+                intro: "跳躍到未來考古學！我們在火星紅色的土壤中，尋找人類早期星際移民留下的珍貴遺跡。",
+                theme: { bg: "#212121", board: "#bf360c", l1: "#ffccbc", l2: "#ff7043", l3: "#d84315" },
+                artifacts: [
+                    { name: "好奇號車輪", icon: "⚙️", depth: 1, period: "西元2012年", desc: "舊時代的探測車零件", detail: "這是一個來自21世紀初期的探測車輪胎殘骸。", funFact: "💡 你知道嗎？輪胎上的摩斯密碼是為了在沙地上蓋出 JPL 字樣。", source: "資料來源：NASA" },
+                    { name: "外星化石", icon: "🦠", depth: 3, period: "40億年前", desc: "微生物存在的證據？", detail: "這塊岩石切片顯示了類似地球細菌的微觀結構。", funFact: "💡 你知道嗎？這塊隕石曾讓美國總統柯林頓特別召開記者會。", source: "資料來源：艾倫山隕石研究" },
+                    { name: "先驅者圖飾", icon: "🛡️", depth: 2, period: "西元1972年", desc: "給外星人的信", detail: "這是一塊鍍金鋁板的複製品，上面刻有男人與女人的圖案。", funFact: "💡 你知道嗎？這塊板子目的是當作漂流瓶送給宇宙。", source: "資料來源：先驅者10號計畫" }
+                ]
+            }
+        ];
+
+        let unlockedRegions = 1;
+        let gridData = [];
+        let moves = 0;
+        let radar = 0;
+        let foundArtifactsCount = 0;
+        let isGameActive = false;
+        let isSecretLevel = false;
+
+        const gameBoard = document.getElementById('game-board');
+        const inventoryEl = document.getElementById('inventory');
+        const modal = document.getElementById('modal');
+        const helpModal = document.getElementById('help-modal');
+        const briefingModal = document.getElementById('briefing-modal');
+        const rescueModal = document.getElementById('rescue-modal');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const mentorBubble = document.getElementById('mentor-bubble');
+        const mentorText = document.getElementById('mentor-text');
+        
+        const ctrlNormal = document.getElementById('controls-normal');
+        const ctrlSecret = document.getElementById('controls-secret');
+
+        function initGame() {
+            updateCurrencyUI();
+        }
+
+        function resetGame() {
+            if(!confirm("⚠️ 警告：確定要重新開始遊戲嗎？\n\n所有的金幣、寶石、進度都會被清空！")) return;
+            playerGold = 50; playerGems = 2; unlockedRegions = 1; savedGameState = null;
+            isGameActive = false; isSecretLevel = false; rescueCount = 0;
+            updateCurrencyUI();
+            document.getElementById('view-game').classList.remove('active');
+            document.getElementById('view-map').classList.remove('active');
+            document.getElementById('view-start').classList.add('active');
+            modal.style.display = 'none'; briefingModal.style.display = 'none'; rescueModal.style.display = 'none'; gameOverModal.style.display = 'none';
+            talk("一切歸零！請重新選擇你的身份。");
+        }
+
+        function selectDifficulty(diff) {
+            currentDiff = diff;
+            let msg = diff === 'easy' ? "明智的選擇！" : (diff === 'hard' ? "考古大師？勇氣可嘉！" : "很好，標準配置。");
+            talk(msg);
+            document.getElementById('view-start').classList.remove('active');
+            document.getElementById('view-map').classList.add('active');
+            renderMap();
+        }
+
+        function talk(msg) {
+            mentorText.textContent = msg;
+            mentorBubble.classList.remove('show');
+            void mentorBubble.offsetWidth;
+            mentorBubble.classList.add('show');
+        }
+        
+        function porkMentor() {
+            const jokes = ["記得多喝水！", "別忘了用雷達。", "歷史的真相就在泥土下。", "如果你看到木乃伊，快跑！"];
+            talk(jokes[Math.floor(Math.random() * jokes.length)]);
+        }
+
+        function updateCurrencyUI() {
+            document.getElementById('gold-display').textContent = playerGold;
+            document.getElementById('gem-display').textContent = playerGems;
+        }
+
+        function renderMap() {
+            const container = document.getElementById('map-container');
+            container.innerHTML = '';
+            REGIONS.forEach((region, index) => {
+                const card = document.createElement('div');
+                const isLocked = index >= unlockedRegions;
+                const isCompleted = index < unlockedRegions - 1;
+                card.className = `region-card ${isLocked ? 'locked' : ''} ${isCompleted ? 'completed' : ''}`;
+                card.innerHTML = `<div style="font-size:3rem; margin-bottom:5px;">${region.icon}</div><div style="font-weight:bold;">${region.name}</div><div style="font-size:0.8rem; color:#666;">${isLocked ? '🔒 鎖定' : (isCompleted ? '🏆 已完成' : '🟢 進行中')}</div>`;
+                if(!isLocked) card.onclick = () => showBriefing(index);
+                container.appendChild(card);
+            });
+        }
+
+        function showMap() {
+            document.getElementById('view-game').classList.remove('active');
+            document.getElementById('view-map').classList.add('active');
+            talk("請選擇下一個探索地點。");
+            renderMap();
+        }
+
+        function showBriefing(index) {
+            currentRegionIdx = index;
+            document.getElementById('briefing-text').textContent = REGIONS[index].intro;
+            briefingModal.style.display = 'flex';
+        }
+
+        function startActualGame() {
+            briefingModal.style.display = 'none';
+            const index = currentRegionIdx;
+            isSecretLevel = false;
+            savedGameState = null;
+            const region = REGIONS[index];
+            const settings = DIFFICULTY_SETTINGS[currentDiff];
+
+            document.getElementById('view-map').classList.remove('active');
+            document.getElementById('view-game').classList.add('active');
+            document.body.style.backgroundColor = region.theme.bg;
+            gameBoard.style.backgroundColor = region.theme.board;
+            document.getElementById('game-title').textContent = region.name;
+            ctrlNormal.style.display = 'flex'; ctrlSecret.style.display = 'none';
+
+            moves = settings.moves; radar = settings.radar; foundArtifactsCount = 0;
+            isGameActive = true; inventoryEl.innerHTML = '';
+            updateHUD();
+            talk(`抵達${region.name}！開始挖掘。`);
+            generateGrid(region, settings);
+        }
+
+        function generateGrid(region, settings) {
+            gameBoard.innerHTML = ''; gridData = [];
+            for(let i=0; i<36; i++) gridData.push({ id:i, layer:3, item:null, revealed:false, marker:false });
+
+            let items = [...region.artifacts];
+            while(items.length > 0) {
+                let idx = Math.floor(Math.random()*36);
+                if(!gridData[idx].item) {
+                    gridData[idx].item = items.pop();
+                    if(Math.random() < settings.markerChance) gridData[idx].marker = true;
+                }
+            }
+
+            if (Math.random() < 0.25) { 
+                let mapIdx = Math.floor(Math.random()*36);
+                while(gridData[mapIdx].item) mapIdx = Math.floor(Math.random()*36);
+                gridData[mapIdx].item = SECRET_MAP;
+                if(Math.random() < (settings.markerChance * 0.5)) gridData[mapIdx].marker = true;
+            }
+
+            if(settings.markerChance > 0) {
+                gridData.forEach(c => { if(!c.item && Math.random() < 0.1) c.marker = true; });
+            }
+            renderTiles(region.theme);
+        }
+
+        function renderTiles(theme) {
+            gameBoard.innerHTML = '';
+            gridData.forEach((cell, idx) => {
+                const tile = document.createElement('div');
+                tile.className = 'tile'; tile.id = `tile-${idx}`;
+                if(cell.revealed) {
+                    tile.classList.add('found-item');
+                    if(cell.item) tile.textContent = cell.item.icon; else tile.style.opacity = 0.1;
+                } else {
+                    if(cell.layer === 3) tile.style.backgroundColor = theme.l1;
+                    else if(cell.layer === 2) tile.style.backgroundColor = theme.l2;
+                    else if(cell.layer === 1) tile.style.backgroundColor = theme.l3;
+                    if(cell.layer === 3 && cell.marker) tile.classList.add('marker');
+                }
+                tile.onclick = () => handleDig(idx);
+                gameBoard.appendChild(tile);
+            });
+        }
+
+        function handleDig(idx) {
+            if(!isGameActive) return;
+            const cell = gridData[idx];
+            if(cell.revealed) return;
+
+            // 檢查是否需要補救
+            if(moves <= 0) {
+                if(playerGold < 20) {
+                    triggerRescue();
+                } else {
+                    alert("體力耗盡！請用金幣購買體力。");
+                    talk("體力透支了... 用金幣買點補給吧！");
+                }
+                return;
+            }
+
+            moves--; cell.layer--; updateHUD();
+            const currentDepth = 3 - cell.layer;
+
+            if(cell.layer > 0) {
+                const msgs = ["土層還很厚...", "繼續往下挖！", "用力！"];
+                talk(msgs[Math.floor(Math.random()*msgs.length)]);
+            }
+
+            let isHit = false;
+            if(isSecretLevel) { if(cell.item) isHit = true; } 
+            else { if(cell.item && cell.item.depth === currentDepth) isHit = true; }
+
+            if(isHit) { cell.revealed = true; processItem(cell.item); }
+            else if (cell.layer === 0) { cell.revealed = true; talk("這裡是空的。"); }
+
+            const region = REGIONS[currentRegionIdx];
+            const theme = isSecretLevel ? {l1:'#ffd54f', l2:'#ffca28', l3:'#ffc107'} : region.theme;
+            
+            const tile = document.getElementById(`tile-${idx}`);
+            tile.className = 'tile'; tile.style.backgroundColor = '';
+            
+            if(cell.revealed) {
+                tile.classList.add('found-item');
+                if(cell.item) tile.textContent = cell.item.icon; else tile.style.opacity = 0.1;
+            } else {
+                if(cell.layer === 3) tile.style.backgroundColor = theme.l1;
+                else if(cell.layer === 2) tile.style.backgroundColor = theme.l2;
+                else if(cell.layer === 1) tile.style.backgroundColor = theme.l3;
+                if(cell.layer === 3 && cell.marker) tile.classList.add('marker');
+            }
+        }
+
+        // --- 補救機制邏輯 (限制次數) ---
+        function triggerRescue() {
+            // 檢查次數是否用完
+            if(rescueCount >= MAX_RESCUES) {
+                gameOverModal.style.display = 'flex';
+                talk("已經沒有經費了... 考古隊解散！");
+                return;
+            }
+
+            talk("情況不妙！博士決定給你一個申請補助的機會。");
+            document.getElementById('rescue-limit-text').textContent = `剩餘申請次數：${MAX_RESCUES - rescueCount} 次`;
+            
+            const rIdx = Math.floor(Math.random() * REGIONS.length);
+            const region = REGIONS[rIdx];
+            const artifact = region.artifacts[Math.floor(Math.random() * region.artifacts.length)];
+            
+            const questionDiv = document.getElementById('rescue-question');
+            questionDiv.textContent = `請問：文物「${artifact.name}」是在哪個地區被發現的？`;
+            
+            let options = [region.name];
+            while(options.length < 3) {
+                const wrongR = REGIONS[Math.floor(Math.random() * REGIONS.length)].name;
+                if(!options.includes(wrongR)) options.push(wrongR);
+            }
+            options.sort(() => Math.random() - 0.5);
+            
+            const optContainer = document.getElementById('rescue-options');
+            optContainer.innerHTML = '';
+            
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-btn';
+                btn.textContent = opt;
+                btn.onclick = () => {
+                    if(opt === region.name) {
+                        alert("回答正確！獲得 15 點體力補助！");
+                        moves += 15;
+                        rescueCount++; // 消耗一次機會
+                        updateHUD();
+                        rescueModal.style.display = 'none';
+                        talk("經費已入帳，繼續工作吧！");
+                    } else {
+                        alert("回答錯誤... 博士拒絕了申請。再試一次吧！");
+                        triggerRescue(); // 重來，不扣次數，直到答對或放棄
+                    }
+                };
+                optContainer.appendChild(btn);
+            });
+            
+            rescueModal.style.display = 'flex';
+        }
+
+        function processItem(item) {
+            if(item.isSecret) { addToInventory(item); showModal(item); talk("發現藏寶圖！"); }
+            else if (item.type) { 
+                if(item.type==='gold') playerGold+=item.val; 
+                else playerGems+=item.val; 
+                updateCurrencyUI(); talk(`發現 ${item.name}！`); 
+            } else { 
+                addToInventory(item); showModal(item); talk(`發現 ${item.name}！`);
+                if(!isSecretLevel) { foundArtifactsCount++; checkWin(); }
+            }
+        }
+
+        function addToInventory(item) {
+            const el = document.createElement('div'); el.className = 'inv-item';
+            if(item.isSecret) el.classList.add('secret-map');
+            el.textContent = item.icon; el.onclick = () => showModal(item);
+            inventoryEl.appendChild(el);
+        }
+
+        function enterSecretLevel() {
+            closeModal(); if(isSecretLevel) return;
+            savedGameState = { grid: JSON.parse(JSON.stringify(gridData)), artifacts: inventoryEl.innerHTML, foundCount: foundArtifactsCount };
+            talk("前往黃金密室！"); isSecretLevel = true;
+            document.body.style.backgroundColor = "#263238"; gameBoard.style.backgroundColor = "#ff6f00";
+            document.getElementById('game-title').textContent = "黃金密室";
+            inventoryEl.innerHTML = ''; ctrlNormal.style.display = 'none'; ctrlSecret.style.display = 'flex';
+            moves += 15; updateHUD(); gameBoard.innerHTML = ''; gridData = [];
+            for(let i=0; i<36; i++) {
+                let loot = null; if(Math.random()<0.6) loot = LOOT_ITEMS[Math.floor(Math.random()*LOOT_ITEMS.length)];
+                gridData.push({ id:i, layer:1, item:loot, revealed:false, marker:false });
+                const tile = document.createElement('div'); tile.className = 'tile'; tile.id = `tile-${i}`;
+                tile.style.backgroundColor = "#ffca28"; tile.onclick = () => handleDig(i);
+                gameBoard.appendChild(tile);
+            }
+        }
+
+        function returnToMainSite() {
+            if(!savedGameState) return;
+            talk("返回主時間線..."); isSecretLevel = false;
+            gridData = savedGameState.grid; foundArtifactsCount = savedGameState.foundCount;
+            const region = REGIONS[currentRegionIdx];
+            document.body.style.backgroundColor = region.theme.bg; gameBoard.style.backgroundColor = region.theme.board;
+            document.getElementById('game-title').textContent = region.name;
+            inventoryEl.innerHTML = '';
+            gridData.forEach(cell => {
+                if(cell.revealed && cell.item && !cell.item.type) addToInventory(cell.item);
+                if(cell.revealed && cell.item && cell.item.isSecret) addToInventory(cell.item);
+            });
+            ctrlNormal.style.display = 'flex'; ctrlSecret.style.display = 'none';
+            renderTiles(region.theme);
+        }
+
+        function buyStamina() {
+            if(playerGold >= 20) { playerGold -= 20; moves += 5; updateCurrencyUI(); updateHUD(); talk("體力已補充！"); }
+            else alert("金幣不足！(20💰)");
+        }
+        function buyRadar() {
+            if(playerGems >= 1) { playerGems -= 1; radar += 1; updateCurrencyUI(); updateHUD(); talk("雷達已充滿！"); }
+            else alert("寶石不足！(1💎)");
+        }
+        function useRadar() {
+            if(!isGameActive || radar <= 0) { talk("無法使用雷達。"); return; }
+            radar--; updateHUD();
+            const targets = gridData.filter(c => c.item && !c.revealed);
+            if(targets.length > 0) {
+                const t = targets[Math.floor(Math.random()*targets.length)];
+                const tile = document.getElementById(`tile-${t.id}`);
+                tile.style.border = "3px solid #29b6f6"; setTimeout(()=>tile.style.border="", 1500); talk("雷達有反應！");
+            } else talk("無反應。");
+        }
+
+        function checkWin() {
+            if(foundArtifactsCount >= REGIONS[currentRegionIdx].artifacts.length) {
+                setTimeout(() => {
+                    if(currentRegionIdx + 1 >= unlockedRegions) unlockedRegions++;
+                    if(confirm(`🎉 任務完成！要返回總部嗎？`)) showMap(); else talk("繼續挖掘嗎？");
+                }, 500);
+            }
+        }
+
+        function confirmExit() { if(confirm("放棄進度？")) showMap(); }
+
+        function showModal(item) {
+            document.getElementById('modal-icon').textContent = item.icon;
+            document.getElementById('modal-title').textContent = item.name;
+            document.getElementById('modal-period').textContent = item.period || "";
+            document.getElementById('modal-intro').textContent = item.desc || "";
+            document.getElementById('modal-detail').textContent = item.detail || "暫無資料";
+            document.getElementById('modal-source').textContent = item.source || "";
+            const ff = document.getElementById('modal-funfact');
+            if(item.funFact) { ff.style.display='block'; ff.innerHTML=`<strong>💡 你知道嗎？</strong>${item.funFact}`; } else ff.style.display='none';
+            document.getElementById('use-map-btn').style.display = item.isSecret ? 'block' : 'none';
+            modal.style.display = 'flex';
+        }
+        function closeModal() { modal.style.display = 'none'; }
+        function openHelp() { helpModal.style.display = 'flex'; }
+        function closeHelp() { helpModal.style.display = 'none'; }
+        function updateHUD() { document.getElementById('moves-val').textContent = moves; document.getElementById('radar-val').textContent = radar; }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
